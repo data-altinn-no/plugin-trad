@@ -45,5 +45,24 @@ namespace Altinn.Dan.Plugin.Trad.Config
                 _cert = value;
             }
         }
+
+        public string SsnCacheKeySecret { get; set; }
+
+        private byte[] _ssnCacheKeySecretBytes;
+
+        public byte[] GetSsnCacheKeySecret()
+        {
+            if (_ssnCacheKeySecretBytes != null) return _ssnCacheKeySecretBytes;
+            if (string.IsNullOrWhiteSpace(SsnCacheKeySecret))
+            {
+                throw new InvalidOperationException("SsnCacheKeySecret is not configured");
+            }
+            var bytes = Convert.FromBase64String(SsnCacheKeySecret);
+            if (bytes.Length < 32)
+            {
+                throw new InvalidOperationException("SsnCacheKeySecret must be at least 32 bytes");
+            }
+            return _ssnCacheKeySecretBytes = bytes;
+        }
     }
 }

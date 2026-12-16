@@ -361,13 +361,13 @@ public class ImportRegistry(
 
     private async Task UpdateCacheEntry(PersonInternal personInternal)
     {
-        var key = Helpers.GetCacheKeyForSsn(personInternal.Ssn);
         var entry = JsonConvert.SerializeObject(personInternal);
-
+        var key = Helpers.GetCacheKeyForSsn(personInternal.Ssn, _settings.GetSsnCacheKeySecret());
         await cache.SetAsync(key, Encoding.UTF8.GetBytes(entry), new DistributedCacheEntryOptions
         {
             AbsoluteExpirationRelativeToNow = CacheTime
         });
+        await cache.RemoveAsync(Helpers.GetLegacyCacheKeyForSsn(personInternal.Ssn)); // overgang
     }
 
     private async Task CacheZippedRegistry<T>(List<PersonInternal> registry, string cacheKey, Func<PersonInternal, T> mapper)
@@ -437,7 +437,7 @@ public class ImportRegistry(
                 }
                 var birthday = person.Ssn.AsSpan(0, 6).ToString();
                 _logger.LogInformation("Cleaning person {birthday}***** from cache", birthday);
-                var key = Helpers.GetCacheKeyForSsn(person.Ssn);
+                var key = Helpers.GetCacheKeyForSsn(person.Ssn, _settings.GetSsnCacheKeySecret());
                 await cache.RemoveAsync(key);
             }
             finally

@@ -12,6 +12,7 @@ using Dan.Common.Util;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 using StackExchange.Redis;
 
@@ -22,12 +23,18 @@ public class Main
     private readonly IEvidenceSourceMetadata _metadata;
     private readonly IDistributedCache _cache;
     private readonly IConnectionMultiplexer _redis;
+    private readonly ApplicationSettings _settings;
 
-    public Main(IDistributedCache cache, IEvidenceSourceMetadata metadata, IConnectionMultiplexer connectionMultiplexer)
+    public Main(
+        IDistributedCache cache,
+        IEvidenceSourceMetadata metadata,
+        IConnectionMultiplexer connectionMultiplexer,
+        IOptions<ApplicationSettings> options)
     {
         _metadata = metadata;
         _cache = cache;
         _redis = connectionMultiplexer;
+        _settings = options.Value;
     }
 
     [Function("AdvRegPersonVerifikasjon")]
@@ -97,7 +104,7 @@ public class Main
 
     private async Task<List<EvidenceValue>> GetEvidenceValuesVerifiserAdvokat(EvidenceHarvesterRequest evidenceHarvesterRequest)
     {
-        var res = await _cache.GetAsync(Helpers.GetCacheKeyForSsn(evidenceHarvesterRequest.SubjectParty!.NorwegianSocialSecurityNumber));
+        var res = await GetCachedPerson(evidenceHarvesterRequest.SubjectParty!.NorwegianSocialSecurityNumber);
 
         var ecb = new EvidenceBuilder(_metadata, "AdvRegPersonVerifikasjon");
         ecb.AddEvidenceValue("fodselsnummer", evidenceHarvesterRequest.SubjectParty.NorwegianSocialSecurityNumber, EvidenceSourceMetadata.Source);
@@ -117,7 +124,7 @@ public class Main
     private async Task<List<EvidenceValue>> GetEvidenceValuesVerifiserAdvokatPrivat(
         EvidenceHarvesterRequest evidenceHarvesterRequest)
     {
-        var res = await _cache.GetAsync(Helpers.GetCacheKeyForSsn(evidenceHarvesterRequest.SubjectParty!.NorwegianSocialSecurityNumber));
+        var res = await GetCachedPerson(evidenceHarvesterRequest.SubjectParty!.NorwegianSocialSecurityNumber);
 
         var ecb = new EvidenceBuilder(_metadata, "AdvRegPersonVerifikasjonPrivat");
         if (res != null)
@@ -140,7 +147,7 @@ public class Main
     {
         var ecb = new EvidenceBuilder(_metadata, "AdvRegPerson");
 
-        var res = await _cache.GetAsync(Helpers.GetCacheKeyForSsn(evidenceHarvesterRequest.SubjectParty!.NorwegianSocialSecurityNumber));
+        var res = await GetCachedPerson(evidenceHarvesterRequest.SubjectParty!.NorwegianSocialSecurityNumber);
         if (res != null)
         {
             var personInternal = JsonConvert.DeserializeObject<PersonInternal>(Encoding.UTF8.GetString(res));
@@ -159,7 +166,7 @@ public class Main
     {
         var ecb = new EvidenceBuilder(_metadata, "AdvRegPerson");
 
-        var res = await _cache.GetAsync(Helpers.GetCacheKeyForSsn(evidenceHarvesterRequest.SubjectParty!.NorwegianSocialSecurityNumber));
+        var res = await GetCachedPerson(evidenceHarvesterRequest.SubjectParty!.NorwegianSocialSecurityNumber);
         if (res != null)
         {
             var personInternal = JsonConvert.DeserializeObject<PersonInternal>(Encoding.UTF8.GetString(res));
@@ -186,5 +193,11 @@ public class Main
         var db = _redis.GetDatabase();
         byte[] bytes = await db.StringGetAsync(ApplicationSettings.RedisBulkEntryPrivateKey);
         return new MemoryStream(bytes);
+    }
+
+    private async Task<byte[]> GetCachedPerson(string ssn)
+    {
+        var res = await _cache.GetAsync(Helpers.GetCacheKeyForSsn(ssn, _settings.GetSsnCacheKeySecret()));
+        return res ?? await _cache.GetAsync(Helpers.GetLegacyCacheKeyForSsn(ssn));
     }
 }
