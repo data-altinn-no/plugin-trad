@@ -59,7 +59,7 @@ namespace Altinn.Dan.Plugin.Trad.Test
             var keyTwo = Helpers.GetCacheKeyForSsn(ssn, secretTwo);
 
             // Assert
-            Assert.AreNotSame(keyOne, keyTwo);
+            Assert.AreNotEqual(keyOne, keyTwo);
         }
 
         private DateTime GetNorwayTime(bool weekend, int hour, int minute = 0)
