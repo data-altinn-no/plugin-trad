@@ -367,7 +367,6 @@ public class ImportRegistry(
         {
             AbsoluteExpirationRelativeToNow = CacheTime
         });
-        await cache.RemoveAsync(Helpers.GetLegacyCacheKeyForSsn(personInternal.Ssn));
     }
 
     private async Task CacheZippedRegistry<T>(List<PersonInternal> registry, string cacheKey, Func<PersonInternal, T> mapper)
@@ -439,8 +438,6 @@ public class ImportRegistry(
                 _logger.LogInformation("Cleaning person {birthday}***** from cache", birthday);
                 var key = Helpers.GetCacheKeyForSsn(person.Ssn, _settings.GetSsnCacheKeySecret());
                 await cache.RemoveAsync(key);
-                // remove after transition is done
-                await cache.RemoveAsync(Helpers.GetLegacyCacheKeyForSsn(person.Ssn));
             }
             finally
             {

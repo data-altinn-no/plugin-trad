@@ -44,7 +44,22 @@ namespace Altinn.Dan.Plugin.Trad.Test
             Assert.IsTrue(Helpers.ShouldRunUpdate(GetNorwayTime(weekend: true, 19, 7)));
             Assert.IsFalse(Helpers.ShouldRunUpdate(GetNorwayTime(weekend: true, 19, 19)));
             Assert.IsFalse(Helpers.ShouldRunUpdate(GetNorwayTime(weekend: true, 19, 43)));
+        }
 
+        [TestMethod]
+        public void GetCacheKeyForSsn_DifferentSecrets_ShouldGiveDifferentKeys()
+        {
+            // Arrange
+            var ssn = "01841549380";
+            var secretOne = Convert.FromBase64String("Uj/TgmM8iyUiGx5poKODAWZ4xDpicmYfTIU+9nPBilw=");
+            var secretTwo = Convert.FromBase64String("2NTETcB20xaT/t78tobqfh4aFoRLGQUA+0sfUXGhgdY=");
+
+            // Act
+            var keyOne = Helpers.GetCacheKeyForSsn(ssn, secretOne);
+            var keyTwo = Helpers.GetCacheKeyForSsn(ssn, secretTwo);
+
+            // Assert
+            Assert.AreNotEqual(keyOne, keyTwo);
         }
 
         private DateTime GetNorwayTime(bool weekend, int hour, int minute = 0)

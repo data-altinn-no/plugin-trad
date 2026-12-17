@@ -12,23 +12,12 @@ namespace Altinn.Dan.Plugin.Trad;
 public static class Helpers
 {
     private const string KEY_PREFIX = "trad-entry-v2-";
-    private const string LEGACY_KEY_PREFIX = "trad-entry-";
 
     public static string GetCacheKeyForSsn(string ssn, byte[] secret)
     {
         var mac = HMACSHA256.HashData(secret, Encoding.UTF8.GetBytes(ssn));
         return KEY_PREFIX + Convert.ToBase64String(mac);
     }
-
-    // Overgang: fjernes sammen med fallback i Main i neste release
-    public static string GetLegacyCacheKeyForSsn(string ssn)
-        => LEGACY_KEY_PREFIX + Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(ssn)));
-
-    //public static string GetCacheKeyForSsn(string ssn)
-    //{
-    //    using var sha256 = SHA256.Create();
-    //    return KEY_PREFIX + Convert.ToBase64String(sha256.ComputeHash(Encoding.UTF8.GetBytes(ssn)));
-    //}
 
     public static PersonExternal MapInternalModelToExternal(PersonInternal personInternal)
     {
