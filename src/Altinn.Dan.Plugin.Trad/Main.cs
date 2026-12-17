@@ -198,6 +198,6 @@ public class Main
     private async Task<byte[]> GetCachedPerson(string ssn)
     {
         var res = await _cache.GetAsync(Helpers.GetCacheKeyForSsn(ssn, _settings.GetSsnCacheKeySecret()));
-        return res ?? await _cache.GetAsync(Helpers.GetLegacyCacheKeyForSsn(ssn));
+        return res;
     }
 }
