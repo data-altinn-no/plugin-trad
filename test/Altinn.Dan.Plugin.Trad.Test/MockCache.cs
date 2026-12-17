@@ -1,11 +1,12 @@
-﻿using System;
+﻿using Altinn.Dan.Plugin.Trad.Models;
+using Google.Protobuf.WellKnownTypes;
+using Microsoft.Extensions.Caching.Distributed;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Altinn.Dan.Plugin.Trad.Models;
-using Microsoft.Extensions.Caching.Distributed;
-using Newtonsoft.Json;
 
 namespace Altinn.Dan.Plugin.Trad.Test
 {
@@ -75,12 +76,13 @@ namespace Altinn.Dan.Plugin.Trad.Test
 
         public void Remove(string key)
         {
-            throw new NotImplementedException();
+            _backingStore.Remove(key);
         }
 
-        public Task RemoveAsync(string key, CancellationToken token = new())
+        public async Task RemoveAsync(string key, CancellationToken token = new())
         {
-            throw new NotImplementedException();
+            _backingStore.Remove(key);
+            await Task.CompletedTask;
         }
     }
 }

@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Text;
+using System.Text.Unicode;
 using System.Threading;
 using System.Threading.Tasks;
 using Altinn.ApiClients.Maskinporten.Interfaces;
@@ -22,6 +24,7 @@ namespace Altinn.Dan.Plugin.Trad.Test
         private readonly IConnectionMultiplexer _fakeConnectionMultiplexer = A.Fake<IConnectionMultiplexer>();
         private readonly IOrganizationService _fakeOrganizationService = A.Fake<IOrganizationService>();
         private readonly ILoggerFactory _loggerFactory = new LoggerFactory();
+        private const string SsnCacheKeySecret = "hv0JR/zug4pSBvY8Ln3VK5p/WX0nLlUh+Eb3f/ikfyY=";
 
         [TestInitialize]
         public void Initialize()
@@ -35,7 +38,7 @@ namespace Altinn.Dan.Plugin.Trad.Test
 
             // Setup 
             var mockCache = new MockCache();
-            var options = Options.Create(new ApplicationSettings() { RegistryURL = "http://some_url.blahblah.nope", ApiKey = "secretapikey"});
+            var options = Options.Create(new ApplicationSettings() { RegistryURL = "http://some_url.blahblah.nope", ApiKey = "secretapikey", SsnCacheKeySecret = SsnCacheKeySecret });
             var func = new ImportRegistry(
                 _loggerFactory,
                 _fakeHttpFactory, 
@@ -52,13 +55,13 @@ namespace Altinn.Dan.Plugin.Trad.Test
             var backingStore = mockCache.GetAllPeople();
 
             // - 100 should have one pracice (500), one authorizedRepresentative (200)
-            var person100 = backingStore[Helpers.GetCacheKeyForSsn("100")];
+            var person100 = backingStore[Helpers.GetCacheKeyForSsn("100", options.Value.GetSsnCacheKeySecret())];
             Assert.HasCount(1, person100.Practices);
             Assert.HasCount(1, person100.Practices[0].AuthorizedRepresentatives);
             Assert.IsNull(person100.Practices[0].IsAnAuthorizedRepresentativeFor);
 
             // - 101 should have two pracices (500, 501), each with two authorizedRepresentatives, three distinct: 200, 201, 202
-            var person101 = backingStore[Helpers.GetCacheKeyForSsn("101")];
+            var person101 = backingStore[Helpers.GetCacheKeyForSsn("101", options.Value.GetSsnCacheKeySecret())];
             Assert.HasCount(2, person101.Practices);
             Assert.HasCount(2, person101.Practices[0].AuthorizedRepresentatives);
             Assert.IsTrue(person101.Practices[0].AuthorizedRepresentatives.Any(x => x.Ssn == "200"));
@@ -70,7 +73,7 @@ namespace Altinn.Dan.Plugin.Trad.Test
             Assert.IsNull(person101.Practices[1].IsAnAuthorizedRepresentativeFor);
 
             // - 200 should have one practice (500), with two isRepresentativeFor (100, 101)
-            var person200 = backingStore[Helpers.GetCacheKeyForSsn("200")];
+            var person200 = backingStore[Helpers.GetCacheKeyForSsn("200", options.Value.GetSsnCacheKeySecret())];
             Assert.HasCount(1, person200.Practices);
             Assert.HasCount(2, person200.Practices[0].IsAnAuthorizedRepresentativeFor);
             Assert.IsTrue(person200.Practices[0].IsAnAuthorizedRepresentativeFor.Any(x => x.Ssn == "100"));
@@ -78,7 +81,7 @@ namespace Altinn.Dan.Plugin.Trad.Test
             Assert.IsNull(person200.Practices[0].AuthorizedRepresentatives);
 
             // - 201 should have three practices (500, 501, 502), first with one isRepresentativeFor: (101), second with two isRepresentativeFor: (101, 102), last one with one isRepresentativeFor: (102)
-            var person201 = backingStore[Helpers.GetCacheKeyForSsn("201")];
+            var person201 = backingStore[Helpers.GetCacheKeyForSsn("201", options.Value.GetSsnCacheKeySecret())];
             Assert.HasCount(3, person201.Practices);
             Assert.HasCount(1, person201.Practices[0].IsAnAuthorizedRepresentativeFor);
             Assert.IsTrue(person201.Practices[0].IsAnAuthorizedRepresentativeFor.Any(x => x.Ssn == "101"));
@@ -92,13 +95,13 @@ namespace Altinn.Dan.Plugin.Trad.Test
             Assert.IsNull(person201.Practices[2].AuthorizedRepresentatives);
 
             // - 103 should have one practice (503), with one authorizedRepresentative: (104) who is an advokat
-            var person103 = backingStore[Helpers.GetCacheKeyForSsn("103")];
+            var person103 = backingStore[Helpers.GetCacheKeyForSsn("103", options.Value.GetSsnCacheKeySecret())];
             Assert.HasCount(1, person103.Practices);
             Assert.HasCount(1, person103.Practices[0].AuthorizedRepresentatives);
             Assert.IsTrue(person103.Practices[0].AuthorizedRepresentatives.Any(x => x.Ssn == "104"));
 
             // - 104 should have two practices (503, 504), first with one isRepresentativeFor: (103), second one with one authorizedRepresentative (204)
-            var person104 = backingStore[Helpers.GetCacheKeyForSsn("104")];
+            var person104 = backingStore[Helpers.GetCacheKeyForSsn("104", options.Value.GetSsnCacheKeySecret())];
             Assert.HasCount(2, person104.Practices);
             Assert.HasCount(1, person104.Practices[0].IsAnAuthorizedRepresentativeFor);
             Assert.IsTrue(person104.Practices[0].IsAnAuthorizedRepresentativeFor.Any(x => x.Ssn == "103"));
